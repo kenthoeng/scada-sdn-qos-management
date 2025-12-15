@@ -158,6 +158,60 @@ Watch the system in action, demonstrating proactive QoS management during a simu
 
 ---
 
+## 👥 Authors & Academic Information
+
+### 👨‍💻 Project Authors (Group Project)
+
+This project was developed as a **group-based academic project** by students of **Institut Teknologi Sepuluh Nopember (ITS), Surabaya, Indonesia**.
+
+| Name | Student ID |
+|------|------------|
+| **Adellia Refi K** | **2042221133** |
+| **Muhammad Ilham Nur Z** | **2042221136** |
+
+---
+
+### 👨‍🏫 Academic Supervisor
+
+**Ir. Dwi Oktavianto Wahyu Nugroho, S.T., M.T.**  
+**NPP:** 1983201711054  
+
+---
+
+### 🏫 Institution
+
+**Institut Teknologi Sepuluh Nopember (ITS)**  
+Surabaya, Indonesia  
+
+---
+
+### 📘 Project Context
+
+This project was developed for academic purposes as part of coursework and research activities related to:
+
+- Advanced Visualization & Human-Machine Interface (HMI)
+- Software-Defined Networking (SDN)
+- Quality of Service (QoS) Management for SCADA Systems
+- Industrial Networking and Cyber-Physical Systems
+
+All system implementations, simulations, and evaluations were conducted in a **virtualized laboratory environment** using open-source technologies such as **Mininet, OpenFlow, Neo4j, and Python-based Machine Learning frameworks**.
+
+---
+
+### ⚠️ Disclaimer
+
+This repository is intended **for educational and research purposes only**.  
+The SCADA scenarios, attack simulations, and network configurations are designed for **laboratory experimentation** and should **not be deployed directly in production industrial environments** without proper validation and security assessment.
+
+---
+
+### 📜 License
+
+This project is released for **academic and educational use**.  
+Please provide appropriate citation if used in coursework, research, or derivative projects.
+
+---
+
 ### Acknowledgments
 - **Topic**: Advanced Visualization and HMI / SDN for SCADA QoS.
 - **Tools**: Mininet, OpenFlow, and the Open Source SDN community.
