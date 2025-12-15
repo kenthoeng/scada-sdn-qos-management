@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCADA SDN Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #network-graph {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #ddd;
+            background-color: #ffffff;
+            border-radius: 10px;
+        }
+        .log-container {
+            height: 250px;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            font-size: 0.9em;
+        }
+        .log-item { border-bottom: 1px solid #eee; padding: 5px 0; }
+        .text-danger { color: #dc3545 !important; font-weight: bold; }
+        .text-success { color: #198754 !important; }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid px-4 mt-4">
+    <div class="text-center mb-4">
+        <h2>⚡ SCADA SDN Monitoring System</h2>
+        <p class="text-muted">Visualisasi Topologi Tegas & Log Real-time</p>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-9">
+            <div class="card shadow mb-4">
+                <div class="card-header bg-primary text-white">Topology Map</div>
+                <div class="card-body p-0">
+                    <div id="network-graph"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3">
+            <div class="card shadow mb-3">
+                <div class="card-header bg-secondary text-white">Legenda</div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-2">
+                        <img src="https://cdn-icons-png.flaticon.com/512/3638/3638459.png" width="25" class="me-2"> Switch (Aman)
+                    </div>
+                    <div class="d-flex align-items-center mb-2">
+                        <img src="https://cdn-icons-png.flaticon.com/512/564/564619.png" width="25" class="me-2"> <span class="text-danger">Switch (Diserang)</span>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <img src="https://cdn-icons-png.flaticon.com/512/3067/3067451.png" width="25" class="me-2"> Host / PC
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white d-flex justify-content-between">
+                    <span>System Logs</span>
+                    <small>Live</small>
+                </div>
+                <div class="card-body p-0">
+                    <div id="log-list" class="log-container">
+                        <div class="text-center text-muted mt-5">Menunggu Data...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    var nodes = new vis.DataSet([]);
+    var edges = new vis.DataSet([]);
+    var container = document.getElementById('network-graph');
+    var data = { nodes: nodes, edges: edges };
+    
+    // --- KONFIGURASI AGAR GARIS TEGAS & RENGGANG ---
+    var options = {
+        nodes: {
+            font: { size: 16, strokeWidth: 3 },
+            borderWidth: 2
+        },
+        edges: {
+            width: 3,
+            color: '#555555',
+            smooth: false, // FALSE = GARIS LURUS (Tidak Melengkung)
+        },
+        physics: {
+            enabled: true,
+            solver: 'repulsion', // Mode tolak menolak
+            repulsion: {
+                nodeDistance: 250, // Jarak antar node JAUH (Biar renggang)
+                springLength: 250, // Panjang kabel
+                springConstant: 0.05
+            },
+            stabilization: { iterations: 1000 } // Biar pas loading langsung rapi
+        },
+        groups: {
+            switch: { shape: 'image', image: 'https://cdn-icons-png.flaticon.com/512/3638/3638459.png', size: 50 },
+            host:   { shape: 'image', image: 'https://cdn-icons-png.flaticon.com/512/3067/3067451.png', size: 30 },
+            host_master: { shape: 'image', image: 'https://cdn-icons-png.flaticon.com/512/9678/9678122.png', size: 35 },
+            host_rtu: { shape: 'image', image: 'https://cdn-icons-png.flaticon.com/512/2885/2885417.png', size: 35 },
+            host_server: { shape: 'image', image: 'https://cdn-icons-png.flaticon.com/512/2991/2991148.png', size: 35 }
+        }
+    };
+    
+    var network = new vis.Network(container, data, options);
+
+    // FUNGSI UPDATE TOPOLOGI
+    function updateTopology() {
+        fetch('/api/topology')
+            .then(response => response.json())
+            .then(data => {
+                data.nodes.forEach(nodeData => {
+                    var group = nodeData.group;
+                    var label = nodeData.label;
+
+                    // Mapping Host Khusus
+                    if (group !== 'switch') {
+                        if (label.includes("h1")) group = 'host_master';
+                        else if (label.includes("h2")) group = 'host_rtu';
+                        else if (label.includes("h4")) group = 'host_server';
+                        else group = 'host';
+                    }
+
+                    // Ikon Bahaya
+                    var imgUrl = undefined;
+                    if (group === 'switch' && nodeData.status === 'danger') {
+                        imgUrl = 'https://cdn-icons-png.flaticon.com/512/564/564619.png';
+                    }
+
+                    try { nodes.update({ id: nodeData.id, label: label, group: group, image: imgUrl }); } catch (e) {}
+                });
+
+                var newEdgeIds = [];
+                data.edges.forEach(edgeData => {
+                    var edgeId = edgeData.from + "-" + edgeData.to;
+                    newEdgeIds.push(edgeId);
+                    try { edges.update({ id: edgeId, from: edgeData.from, to: edgeData.to }); } catch (e) {}
+                });
+                
+                edges.getIds().forEach(existingId => {
+                    if (!newEdgeIds.includes(existingId)) edges.remove(existingId);
+                });
+            });
+    }
+
+    // FUNGSI UPDATE LOG (BARU)
+    function updateLogs() {
+        fetch('/api/logs')
+            .then(response => response.json())
+            .then(logs => {
+                var logHtml = "";
+                logs.forEach(log => {
+                    var colorClass = "";
+                    if (log.category === 'danger') colorClass = "text-danger";
+                    else if (log.category === 'success') colorClass = "text-success";
+                    
+                    logHtml += `<div class="log-item">
+                        <small class="text-muted">[${log.time}]</small> 
+                        <span class="${colorClass}">${log.message}</span>
+                    </div>`;
+                });
+                document.getElementById('log-list').innerHTML = logHtml;
+            });
+    }
+
+    setInterval(updateTopology, 1000);
+    setInterval(updateLogs, 1000); // Update log tiap detik
+    updateTopology();
+    updateLogs();
+</script>
+
+</body>
+</html>
